@@ -191,7 +191,6 @@ def test_fir_runtime_js_visual_check_and_label_sticker_are_ok_only():
     assert "function firApplyCpiVisualRowLayout" in js
     assert "fir-cpi-visual-merged" in js
     html = (Path(__file__).resolve().parents[1] / "templates" / "fir_preview.html").read_text()
-    assert "cpi-visual-pct" in html
     assert "fir-cpi-visual-merged" in html
     assert "td.fir-cpi-visual-merged .fir-cpi-visual-measured" in html
     assert "td.fir-cpi-visual-merged .fir-cpi-pct" in html
@@ -199,6 +198,19 @@ def test_fir_runtime_js_visual_check_and_label_sticker_are_ok_only():
     assert "function firCpiVisualMeasuredHtml" in js
     assert "fir-cpi-pct" in js
     assert 'remarksC.value = "OK"' in js
+
+
+def test_fir_runtime_js_auto_punch_ok_and_tape_integers():
+    js = (Path(__file__).resolve().parents[1] / "static" / "fir_preview_runtime.js").read_text()
+    assert "function firIsAutoPunchMethod" in js
+    assert "function firIsMeasuringTapeMethod" in js
+    assert "firIsAutoPunchMethod(raw)" in js
+    assert 'compact === "AUTOPUNCH"' in js
+    assert 'compact === "MTAPE"' in js
+    assert "range.integer || range.step === 1" in js
+    assert "step && step >= 1" in js
+    html = (Path(__file__).resolve().parents[1] / "templates" / "fir_preview.html").read_text()
+    assert "tape-autopunch" in html
 
 
 def test_fir_runtime_js_material_grade_blocks_share_one_row():

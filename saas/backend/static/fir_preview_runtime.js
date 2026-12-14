@@ -291,6 +291,7 @@
     if (/MICROMETER|\bMIC\b|BORE\s*GAU|DEPTH\s*GAU|DEPTH\s*MIC/.test(u)) return true;
     if (/COORDINATE\s*MEASURING|SURFACE\s*PLATE/.test(u)) return true;
     if (/STEEL\s*RULE|\bSCALE\b|\bRULER\b/.test(u)) return true;
+    if (firIsMeasuringTapeMethod(raw)) return true;
     if (/^DFT\b|DFT\s*METER|^DFT$/.test(u)) return true;
     return false;
   }
@@ -349,7 +350,29 @@
     return /HIGH\s*PRESSURE\s*LEAK/.test(firNormMethodText(raw));
   }
 
-  /** OK-only shop methods from MOI table (CMM, fixtures, leak tests). */
+  /**
+   * Auto punch — leak-test shop machine (pass/fail punch). Measured cells are OK only.
+   * Matches "Auto punch", "Auto-punch", "AUTOPUNCH".
+   */
+  function firIsAutoPunchMethod(raw) {
+    var compact = firNormMethodText(raw).replace(/[\s.\-_]/g, "");
+    return compact === "AUTOPUNCH" || compact.indexOf("AUTOPUNCH") !== -1;
+  }
+
+  /**
+   * Measuring tape (M.TAPE / M TAPE / measuring tape) — 1 mm shop resolution, whole millimetres only.
+   */
+  function firIsMeasuringTapeMethod(raw) {
+    var u = firNormMethodText(raw);
+    if (!u) return false;
+    var compact = u.replace(/[\s.\-_]/g, "");
+    if (compact === "MTAPE" || compact === "TAPE") return true;
+    if (compact.indexOf("MEASURINGTAPE") !== -1) return true;
+    if (compact.indexOf("STEELTAPE") !== -1) return true;
+    return /\bTAPE\b/.test(u);
+  }
+
+  /** OK-only shop methods from MOI table (CMM, fixtures, leak tests, auto punch). */
   function firIsOkOnlyInspectionMethod(raw) {
     if (!String(raw || "").trim()) return false;
     return (
@@ -358,7 +381,8 @@
       firIsInspectionFixtureMethod(raw) ||
       firIsWetLeakTestMethod(raw) ||
       firIsDryLeakTestMethod(raw) ||
-      firIsHighPressureLeakTestMethod(raw)
+      firIsHighPressureLeakTestMethod(raw) ||
+      firIsAutoPunchMethod(raw)
     );
   }
 
@@ -732,6 +756,9 @@
 
     if (firIsDftStyleRow(param, spec, method)) {
       range = Object.assign({}, range, { step: 0.1, oneDecimal: true });
+    }
+    if (firIsMeasuringTapeMethod(method)) {
+      range = Object.assign({}, range, { step: 1, integer: true, oneDecimal: false });
     }
     if (range.limitFromZero) {
       var limitStep = firInstrumentResolutionStep(method);
@@ -1423,6 +1450,7 @@
     var raw = String(methodRaw || "").trim();
     var m = raw.toUpperCase();
     if (!m) return 0.01;
+    if (firIsMeasuringTapeMethod(methodRaw)) return 1;
     if (/0\.001|0,001/.test(raw)) return 0.001;
     if (/0\.02|0,02/.test(raw)) return 0.02;
     if (/^DVC$|^DHG$|^DHI$|^DMM$|^MM$|^CMM$|VERNIER|CALIPER|CALLIPER|VENIRE|HEIGHT\s*GAU|HIEGHT|DIAL\s*GAU|MICROMETER|\bMIC\b|BORE\s*GAU|SURFACE\s*PLATE/.test(m)) {
@@ -1477,13 +1505,25 @@
       var pick = Math.floor(Math.random() * nSteps);
       v = Math.round((min + pick * step) * mul) / mul;
       v = firRoundToDecimals(v, 2);
+    } else if (step && step >= 1) {
+      var lo = Math.ceil(min / step) * step;
+      var hi = Math.floor(max / step) * step;
+      if (lo > hi) {
+        v = Math.round((min + max) / 2);
+      } else {
+        var intSteps = Math.round((hi - lo) / step) + 1;
+        var intPick = Math.floor(Math.random() * intSteps);
+        v = lo + intPick * step;
+      }
+      v = Math.round(v);
     } else {
       v = min + Math.random() * (max - min);
       v = firRoundToDecimals(v, 2);
     }
     if (v < min) v = min;
     if (v > max) v = max;
-    if (step === 0.1) v = Number(Number(v).toFixed(1));
+    if (step >= 1) v = Math.round(v);
+    else if (step === 0.1) v = Number(Number(v).toFixed(1));
     else if (step !== 0.5) v = firRoundToDecimals(v, 2);
     return v;
   }
@@ -1523,6 +1563,9 @@
       const num = Number(value);
       const text = Number(num.toFixed(2)).toString();
       return `${text}\u00B0`;
+    }
+    if (range.integer || range.step === 1) {
+      return String(Math.round(Number(value)));
     }
     if (range.oneDecimal) {
       return Number(value).toFixed(1);
