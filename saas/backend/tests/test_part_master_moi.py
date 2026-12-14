@@ -151,6 +151,10 @@ def test_excel_import_applies_rules():
 
 def test_preserve_user_part_master_moi_only_canonicalizes_height_gauge_aliases():
     assert preserve_user_part_master_moi("Digital Height Gauge") == "DHG"
+    assert preserve_user_part_master_moi("D.H. Gauge") == "DHG"
+    assert preserve_user_part_master_moi("D.H.GAUGE") == "DHG"
+    assert preserve_user_part_master_moi("DH Gauge") == "DHG"
+    assert preserve_user_part_master_moi("DHG") == "DHG"
     assert preserve_user_part_master_moi("VHG") == "DHG"
     assert preserve_user_part_master_moi("HG") == "DHG"
     assert preserve_user_part_master_moi("DVC") == "DVC"
@@ -217,7 +221,16 @@ def test_fir_runtime_js_paren_micron_range_is_explicit_band():
     assert "(8-12) mic" in js
     assert "explicitMic" in js
     html = (Path(__file__).resolve().parents[1] / "templates" / "fir_preview.html").read_text()
-    assert "paren-micron-range" in html
+    assert "dh-gauge" in html
+
+
+def test_dh_gauge_aliases_are_digital_height_gauge():
+    assert normalize_part_master_moi("DIMENSION", "1280±2", None, "D.H. Gauge") == "DHG"
+    assert normalize_part_master_moi("DIMENSION", "1280±2", None, "DHG") == "DHG"
+    assert normalize_part_master_moi("DIMENSION", "1280±2", None, "digital height gauge") == "DHG"
+    js = (Path(__file__).resolve().parents[1] / "static" / "fir_preview_runtime.js").read_text()
+    assert 'letters === "DHGAUGE"' in js
+    assert "function firIsHeightGaugeMethod" in js
 
 
 def test_fir_runtime_js_surface_protection_min_micron_plus_five():

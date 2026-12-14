@@ -226,11 +226,22 @@
   }
 
   function firIsHeightGaugeMethod(raw) {
-    if (firIsDimensionalMeasuringMethod(raw)) {
-      var u = String(raw || "").trim().toUpperCase();
-      if (/^DHG$|^DHI$|^VHG$|^HG$|^V\.?H\.?G\.?$/.test(u)) return true;
-      if (/HEIGHT\s*GAU|HIEGHT|DIGITAL\s*HEIGHT|VERNIER\s*HEIGHT/.test(u)) return true;
+    var letters = String(raw || "").replace(/[^A-Za-z]/g, "").toUpperCase();
+    if (
+      letters === "DHG" ||
+      letters === "DHI" ||
+      letters === "VHG" ||
+      letters === "HG" ||
+      letters === "DHGAUGE" ||
+      letters === "DHGAGE" ||
+      letters === "DHGAUG" ||
+      letters === "DIGITALHEIGHTGAUGE"
+    ) {
+      return true;
     }
+    var u = String(raw || "").trim().replace(/\s+/g, " ").toUpperCase();
+    if (/^D\.?\s*H\.?\s*(?:GAUGE|GAGE|GAU|GUAGE)?$/.test(u)) return true;
+    if (/HEIGHT\s*GAU|HIEGHT|DIGITAL\s*HEIGHT|VERNIER\s*HEIGHT/.test(u)) return true;
     return false;
   }
 
@@ -284,6 +295,7 @@
     var u = String(raw || "").trim().toUpperCase();
     if (!u) return false;
     if (/^DVC$|^DHG$|^DHI$|^DMM$|^MM$|^BP$|^B\.P\.?$|^RG$|^R\.G\.?$|^VHG$|^HG$|^V\.?H\.?G\.?$/.test(u)) return true;
+    if (firIsHeightGaugeMethod(raw)) return true;
     if (/RADIUS\s*(GAU|GAGE)/.test(u)) return true;
     if (/VERNIER|CALIPER|CALLIPER|VENIRE/.test(u)) return true;
     if (/HEIGHT\s*GAU|HIEGHT\s*GAU|HEIGHT\s*GAGE|HIEGHT/.test(u)) return true;

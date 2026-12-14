@@ -187,9 +187,14 @@ def _standardize_moi_name(raw: str | None) -> str | None:
 
     if s in {"DHG", "DHI", "VHG", "V.H.G", "V.H.G.", "DGH", "HG"}:
         return "DHG"
+    compact = re.sub(r"[^A-Z]", "", s)
+    if compact in {"DHGAUGE", "DHGAGE", "DHGAUG", "DIGITALHEIGHTGAUGE"}:
+        return "DHG"
+    if re.match(r"^D\.?\s*H\.?\s*(?:GAUGE|GAGE|GAU|GUAGE)?$", s):
+        return "DHG"
     if re.search(r"HEIGHT\s*(GAU|GAGE|GUAGE)|HIEGHT|HIGHT\s*GU", s):
         return "DHG"
-    if "VERNIER HEIGHT" in s or "VENIRE HEIGHT" in s or "VENIRE HIGHT" in s:
+    if "DIGITAL HEIGHT" in s or "VERNIER HEIGHT" in s or "VENIRE HEIGHT" in s or "VENIRE HIGHT" in s:
         return "DHG"
 
     if s in {"DVC", "VC", "V.C", "V.C."}:
