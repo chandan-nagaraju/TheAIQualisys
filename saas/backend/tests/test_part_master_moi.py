@@ -211,15 +211,16 @@ def test_fir_runtime_js_auto_punch_ok_and_tape_integers():
     assert "step && step >= 1" in js
 
 
-def test_fir_runtime_js_surface_protection_min_micron_minus_three():
+def test_fir_runtime_js_surface_protection_min_micron_plus_five():
     js = (Path(__file__).resolve().parents[1] / "static" / "fir_preview_runtime.js").read_text()
     assert "function firMinOnlyMicronNominal" in js
     assert "function firSurfaceProtectionMinMicronRange" in js
-    assert "n - 3" in js
+    assert "n + 5" in js
+    assert "n - 3" not in js
     assert "coatingSection" in js
     assert "mics" in js
     html = (Path(__file__).resolve().parents[1] / "templates" / "fir_preview.html").read_text()
-    assert "coating-min-3" in html
+    assert "coating-min-plus5" in html
 
 
 def test_fir_runtime_js_material_grade_blocks_share_one_row():

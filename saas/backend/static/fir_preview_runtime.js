@@ -734,7 +734,7 @@
 
   /**
    * Section D surface protection / coating — "30 mics minimum", "30 microns (min)", "Min 30 micron".
-   * Nominal is the written minimum; shop fill stays in −3 / +0 µm (e.g. 27…30).
+   * Written value is the minimum; shop fill stays in 0 / +5 µm (e.g. 30…35).
    */
   function firMinOnlyMicronNominal(spec) {
     var s = String(spec || "").trim();
@@ -759,8 +759,8 @@
     var n = firMinOnlyMicronNominal(spec);
     if (n == null) return null;
     return {
-      min: Math.max(0, n - 3),
-      max: n,
+      min: n,
+      max: n + 5,
       nominal: n,
       step: 0.1,
       oneDecimal: true,
