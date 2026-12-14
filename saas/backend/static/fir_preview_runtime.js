@@ -755,6 +755,40 @@
     return isNaN(n) ? null : n;
   }
 
+  /**
+   * Explicit micron band: "(8-12) mic", "8 – 12 µm", "8 to 12 micron".
+   * Lower and upper limits as written — no 0/+5 or −3 overlay.
+   */
+  function firParseExplicitMicronRange(spec) {
+    var s = String(spec || "").trim();
+    if (!s) return null;
+    var m = s.match(
+      /^\(?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:[-–—]|to)\s*([0-9]+(?:\.[0-9]+)?)\s*\)?\s*(?:µm|um|mics|microns|micron|mic)\b\.?\s*$/i
+    );
+    if (!m) {
+      m = s.match(
+        /^\(\s*([0-9]+(?:\.[0-9]+)?)\s*(?:[-–—]|to)\s*([0-9]+(?:\.[0-9]+)?)\s*\)\s*(?:µm|um|mics|microns|micron|mic)?\s*$/i
+      );
+    }
+    if (!m) return null;
+    var a = parseFloat(m[1]);
+    var b = parseFloat(m[2]);
+    if (isNaN(a) || isNaN(b)) return null;
+    var lo = Math.min(a, b);
+    var hi = Math.max(a, b);
+    return {
+      min: lo,
+      max: hi,
+      nominal: (lo + hi) / 2,
+      step: 0.1,
+      oneDecimal: true,
+      integer: false,
+      isRadius: false,
+      isAngle: false,
+      precision: 1,
+    };
+  }
+
   function firSurfaceProtectionMinMicronRange(spec) {
     var n = firMinOnlyMicronNominal(spec);
     if (n == null) return null;
@@ -794,6 +828,10 @@
     }
 
     if (coatingSection) {
+      var explicitMic = firParseExplicitMicronRange(spec);
+      if (explicitMic) {
+        return Object.assign({ mode: "numeric", range: explicitMic }, ctx);
+      }
       var spRange = firSurfaceProtectionMinMicronRange(spec);
       if (spRange) {
         return Object.assign({ mode: "numeric", range: spRange }, ctx);
@@ -1379,25 +1417,9 @@
       }
     }
 
-    // "8 – 12 µm", "8-12 micron", "8 to 12 µm" → explicit micron acceptance band
-    const micronRange = s.match(/\b([0-9]+(?:\.[0-9]+)?)\s*(?:[-–—]|to)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:µm|um|micron|microns)\b/i);
-    if (micronRange) {
-      var loM = parseFloat(micronRange[1]);
-      var hiM = parseFloat(micronRange[2]);
-      if (!isNaN(loM) && !isNaN(hiM)) {
-        var loMic = Math.min(loM, hiM);
-        var hiMic = Math.max(loM, hiM);
-        return {
-          min: loMic,
-          max: hiMic,
-          nominal: (loMic + hiMic) / 2,
-          step: 0.1,
-          oneDecimal: true,
-          isRadius: false,
-          isAngle: false,
-        };
-      }
-    }
+    // "8 – 12 µm", "8-12 micron", "(8-12) mic" → explicit micron acceptance band
+    var parenMic = firParseExplicitMicronRange(s);
+    if (parenMic) return parenMic;
 
     // "Min 12 micron" / "Max 12 micron" — miswritten lone limit; plating band is (upper − 4)…upper µm
     const minMaxMicron = s.match(/^\s*(?:min\.?|minimum|max\.?|maximum)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:µm|um|micron|microns|mic)?\s*$/i);
