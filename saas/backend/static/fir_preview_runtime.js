@@ -728,15 +728,59 @@
     return false;
   }
 
+  function firIsCoatingSectionRow(tr) {
+    return !!(tr && tr.closest && tr.closest("#coating-table"));
+  }
+
+  /**
+   * Section D surface protection / coating — "30 mics minimum", "30 microns (min)", "Min 30 micron".
+   * Nominal is the written minimum; shop fill stays in −3 / +0 µm (e.g. 27…30).
+   */
+  function firMinOnlyMicronNominal(spec) {
+    var s = String(spec || "").trim();
+    if (!s) return null;
+    var unit = "(?:µm|um|mics|microns|micron|mic)";
+    var minw = "(?:min(?:imum)?\\.?)";
+    var trailing = new RegExp(
+      "^([0-9]+(?:\\.[0-9]+)?)\\s*" + unit + "\\s*[\\s.(,]*" + minw + "\\)?\\s*$",
+      "i"
+    );
+    var leading = new RegExp(
+      "^" + minw + "\\s*([0-9]+(?:\\.[0-9]+)?)\\s*" + unit + "?\\s*$",
+      "i"
+    );
+    var m = s.match(trailing) || s.match(leading);
+    if (!m) return null;
+    var n = parseFloat(m[1]);
+    return isNaN(n) ? null : n;
+  }
+
+  function firSurfaceProtectionMinMicronRange(spec) {
+    var n = firMinOnlyMicronNominal(spec);
+    if (n == null) return null;
+    return {
+      min: Math.max(0, n - 3),
+      max: n,
+      nominal: n,
+      step: 0.1,
+      oneDecimal: true,
+      integer: false,
+      isRadius: false,
+      isAngle: false,
+      precision: 1,
+    };
+  }
+
   /**
    * Resolve how a row fills measured values: parameter + specification + method are correlated.
    * Returns { mode: 'qualitative' | 'numeric' | 'none', range?, param?, spec?, method? }
    */
-  function firResolveRowMeasuredContext(paramRaw, specRaw, methodRaw) {
+  function firResolveRowMeasuredContext(paramRaw, specRaw, methodRaw, opts) {
     var param = String(paramRaw || "").trim();
     var spec = String(specRaw || "").trim();
     var method = String(methodRaw || "").trim();
     var ctx = { param: param, spec: spec, method: method };
+    var coatingSection = !!(opts && opts.coatingSection);
 
     if (firRowIsMillipore(param, method)) {
       var mp = firParseMilliporeSpec(spec);
@@ -747,6 +791,13 @@
 
     if (firRowUsesQualitativeMeasured(param, spec, method)) {
       return Object.assign({ mode: "qualitative" }, ctx);
+    }
+
+    if (coatingSection) {
+      var spRange = firSurfaceProtectionMinMicronRange(spec);
+      if (spRange) {
+        return Object.assign({ mode: "numeric", range: spRange }, ctx);
+      }
     }
 
     var range = parseSpec(spec);
@@ -1545,7 +1596,7 @@
     var m = String(method || "").trim().toUpperCase();
     if (p.indexOf("DFT") !== -1) return true;
     if (m === "DFT" || m === "DFT METER" || m.indexOf("DFT") === 0) return true;
-    if (/\bmicron|\bmicrons\b|\bmic\b/.test(s)) return true;
+    if (/\bmicron|\bmicrons\b|\bmics\b|\bmic\b/.test(s)) return true;
     if (/\bum\b/.test(s) || s.indexOf("µ") !== -1) return true;
     return false;
   }
@@ -1641,7 +1692,10 @@
       if (!inpPre || inpPre.disabled) continue;
       if ((inpPre.value || "").trim().toUpperCase() === "OK") inpPre.value = "";
     }
-    var range = parseSpec(spec);
+    var resolvedRm = firResolveRowMeasuredContext(paramRaw, spec, methodRaw, {
+      coatingSection: firIsCoatingSectionRow(tr),
+    });
+    var range = resolvedRm.mode === "numeric" ? resolvedRm.range : null;
     if (!range) {
       remarksEl.value = "";
       updateStatusButtons();
@@ -1722,7 +1776,9 @@
     var paramEl = cells[1].querySelector("textarea") || cells[1].querySelector("input");
     var paramText = paramEl ? (paramEl.value || "").trim() : "";
     var methodText = (methodEl.value || "").trim();
-    var resolved = firResolveRowMeasuredContext(paramText, spec, methodText);
+    var resolved = firResolveRowMeasuredContext(paramText, spec, methodText, {
+      coatingSection: firIsCoatingSectionRow(tr),
+    });
     if (resolved.mode === "qualitative") {
       if (firIsMetricThreadSpecification(spec) && !firIsThreadGaugeMethod(methodText)) {
         methodEl.value = "TPG";
