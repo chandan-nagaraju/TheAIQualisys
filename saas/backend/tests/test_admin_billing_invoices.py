@@ -12,6 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.billing_invoices import (
+    SAAS_SAC,
     STATUS_GENERATED,
     TAX_CGST_SGST,
     TAX_IGST,
@@ -21,6 +22,7 @@ from app.billing_invoices import (
     preview_invoice,
     preview_manual_invoice,
     render_invoice_pdf,
+    saas_invoice_hsn,
 )
 from app.billing_payments import STATUS_PENDING, STATUS_REJECTED, STATUS_VERIFIED, normalize_payment_method
 from app.models import BillingPayment, BillingSettings, Company, CompanyUser
@@ -153,12 +155,22 @@ def test_preview_and_pdf_for_pay_00002_monthly(monkeypatch):
     assert out["taxable_amount"] == 6799.0
     assert out["tax_mode"] == TAX_CGST_SGST
     assert out["vendor_code"] == "7200465"
-    assert out["hsn_sac"] == "998314"
+    assert out["hsn_sac"] == "998315"
+    assert SAAS_SAC == "998315"
     pdf = render_invoice_pdf({**out, "invoice_number": "INV-00001"})
     assert pdf.startswith(b"%PDF")
     assert len(pdf) > 400
     raw = pdf.replace(b"\r", b"")
     assert b"/Type /Page" in raw or b"/Type/Page" in raw
+    legacy = render_invoice_pdf({**out, "invoice_number": "INV-00001", "hsn_sac": "998314"})
+    assert legacy.startswith(b"%PDF")
+
+
+def test_saas_invoice_hsn_maps_legacy_code():
+    assert saas_invoice_hsn(None) == "998315"
+    assert saas_invoice_hsn("") == "998315"
+    assert saas_invoice_hsn("998314") == "998315"
+    assert saas_invoice_hsn("998315") == "998315"
 
 
 def test_preview_blocks_duplicate():

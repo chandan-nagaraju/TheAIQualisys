@@ -41,8 +41,17 @@ _DUPLICATE = "Invoice already generated for this payment."
 SEAL_COMPANY = "TheAIQualisys"
 SEAL_PLACE = "Bangalore-560090"
 SEAL_INK = (176, 48, 48)
-SAAS_SAC = "998314"
+SAAS_SAC = "998315"
+_LEGACY_SAAS_SAC = "998314"
 _IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def saas_invoice_hsn(raw: Any = None) -> str:
+    """SAC for SaaS FIR invoices. Legacy 998314 snapshots render as 998315."""
+    hsn = str(raw or "").strip()
+    if not hsn or hsn == _LEGACY_SAAS_SAC:
+        return SAAS_SAC
+    return hsn
 
 
 def _signatory_short_name(full: str | None) -> str:
@@ -715,6 +724,10 @@ def _store_pdf(row: BillingInvoice, pdf_bytes: bytes, app_settings: Settings) ->
 
 def serialize_billing_invoice(row: BillingInvoice, *, db: Session | None = None) -> dict[str, Any]:
     snap = row.snapshot if isinstance(row.snapshot, dict) else {}
+    hsn = saas_invoice_hsn(snap.get("hsn_sac"))
+    if isinstance(row.snapshot, dict) and snap.get("hsn_sac") != hsn:
+        row.snapshot = {**snap, "hsn_sac": hsn}
+        snap = row.snapshot
     payment = row.payment
     company = row.company or (payment.company if payment else None)
     pay = serialize_billing_payment(payment) if payment else {}
@@ -770,7 +783,7 @@ def serialize_billing_invoice(row: BillingInvoice, *, db: Session | None = None)
         "rate": snap.get("rate") if snap.get("rate") is not None else float(row.subtotal),
         "terms_notes": (snap.get("seller") or {}).get("terms_notes") if isinstance(snap.get("seller"), dict) else None,
         "vendor_code": snap.get("vendor_code") or (company.vendor_code if company else None),
-        "hsn_sac": snap.get("hsn_sac") or SAAS_SAC,
+        "hsn_sac": saas_invoice_hsn(snap.get("hsn_sac")),
         "uom": snap.get("uom") or "Nos",
         "digitally_signed_at": snap.get("digitally_signed_at"),
         "digital_signatory": snap.get("digital_signatory")
@@ -1177,7 +1190,7 @@ def render_invoice_pdf(data: dict[str, Any], *, digital_sign: bool = True) -> by
 
     seller = data.get("seller") if isinstance(data.get("seller"), dict) else {}
     mode = data.get("tax_mode")
-    hsn = str(data.get("hsn_sac") or SAAS_SAC)
+    hsn = saas_invoice_hsn(data.get("hsn_sac"))
     qty = str(data.get("quantity") or 1)
     uom = str(data.get("uom") or "Nos")
     inv_no = str(data.get("invoice_number") or "")

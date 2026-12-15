@@ -310,7 +310,7 @@ export default function AdminBillingInvoiceDetailPage() {
                 <tr>
                   <td className="border border-slate-800 p-1">1</td>
                   <td className="border border-slate-800 p-1 text-left">{row.line_description}</td>
-                  <td className="border border-slate-800 p-1">{(row as AdminBillingInvoice & { hsn_sac?: string }).hsn_sac || "998314"}</td>
+                  <td className="border border-slate-800 p-1">{(row as AdminBillingInvoice & { hsn_sac?: string }).hsn_sac || "998315"}</td>
                   <td className="border border-slate-800 p-1">1 Nos</td>
                   <td className="border border-slate-800 p-1 text-right">{amt(row.taxable_amount)}</td>
                   <td className="border border-slate-800 p-1">Nos</td>
@@ -380,7 +380,7 @@ export default function AdminBillingInvoiceDetailPage() {
               </thead>
               <tbody>
                 <tr>
-                  <td className="border border-slate-800 p-1">{(row as AdminBillingInvoice & { hsn_sac?: string }).hsn_sac || "998314"}</td>
+                  <td className="border border-slate-800 p-1">{(row as AdminBillingInvoice & { hsn_sac?: string }).hsn_sac || "998315"}</td>
                   <td className="border border-slate-800 p-1">{amt(row.taxable_amount)}</td>
                   {cgstSgst ? (
                     <>
