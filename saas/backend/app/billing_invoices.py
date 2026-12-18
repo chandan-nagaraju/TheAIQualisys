@@ -30,6 +30,7 @@ from app.billing_period import period_label
 from app.config import Settings, get_settings
 from app.dates import billing_today
 from app.models import BillingInvoice, BillingPayment, BillingSettings, Company, PlatformAdmin
+from app.seller_payment import seller_invoice_bank_lines
 
 STATUS_GENERATED = "generated"
 STATUS_CANCELLED = "cancelled"
@@ -1375,14 +1376,23 @@ def render_invoice_pdf(data: dict[str, Any], *, digital_sign: bool = True) -> by
     put(x1 - 38, hy3 + 1.2, 36, 4, _indian_comma(data.get("total_tax")), bold=True, size=7, align="C")
 
     tw = hy3 + 6
-    pdf.rect(x0, tw, w, 8)
+    pan = (seller or {}).get("pan") if isinstance(seller, dict) else None
+    tax_h = 14 if pan else 8
+    pdf.rect(x0, tw, w, tax_h)
     put(x0 + 1.5, tw + 0.4, w - 3, 3.5, "Tax Amount (in words) :", size=6)
     put(x0 + 1.5, tw + 3.6, w - 3, 4, _amount_in_words(data.get("total_tax")), bold=True, size=7)
-    pan = (seller or {}).get("pan") if isinstance(seller, dict) else None
     if pan:
         put(x0 + 1.5, tw + 8.2, w - 3, 4, f"Company's PAN : {pan}", size=7)
 
-    foot = tw + (14 if pan else 8)
+    bank_y = tw + tax_h
+    bank_lines = seller_invoice_bank_lines()
+    bank_h = 5 + len(bank_lines) * 3.4
+    pdf.rect(x0, bank_y, w, bank_h)
+    put(x0 + 1.5, bank_y + 0.4, w - 3, 4, "Company's Bank Details", bold=True, size=7)
+    for i, (label, value) in enumerate(bank_lines):
+        put(x0 + 1.5, bank_y + 4.2 + i * 3.4, w - 3, 3.4, f"{label}: {value}", size=6.5)
+
+    foot = bank_y + bank_h
     split_f = x0 + 100
     fh = 44
     pdf.rect(x0, foot, split_f - x0, fh)

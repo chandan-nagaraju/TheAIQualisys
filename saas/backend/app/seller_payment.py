@@ -24,3 +24,14 @@ def seller_account_details_lines(*, gstin: str | None = None) -> list[str]:
 
 def seller_account_details_text(*, gstin: str | None = None) -> str:
     return "\n".join(seller_account_details_lines(gstin=gstin))
+
+
+def seller_invoice_bank_lines() -> list[tuple[str, str]]:
+    """Bank block printed on SaaS tax invoices (after tax amount, before declaration)."""
+    return [
+        ("Bank Name", SELLER_BANK_NAME),
+        ("Account Holder Name", SELLER_ACCOUNT_HOLDER),
+        ("Account Number", SELLER_ACCOUNT_NUMBER),
+        ("IFSC Code", SELLER_IFSC),
+        ("UPI ID", SELLER_UPI_ID),
+    ]

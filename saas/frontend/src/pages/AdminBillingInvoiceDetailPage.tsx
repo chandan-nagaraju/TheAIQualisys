@@ -403,6 +403,34 @@ export default function AdminBillingInvoiceDetailPage() {
             <table className="w-full border-collapse border border-slate-800">
               <tbody>
                 <tr>
+                  <td className="border border-slate-800 p-2">
+                    Tax Amount (in words) :
+                    <div className="font-semibold">{amountInWords(row.total_tax)}</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table className="w-full border-collapse border border-slate-800">
+              <tbody>
+                <tr>
+                  <td className="border border-slate-800 p-2">
+                    <div className="font-semibold">Company&apos;s Bank Details</div>
+                    <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                      <div>Bank Name: Axis Bank</div>
+                      <div>Account Holder Name: Chandan N</div>
+                      <div>Account Number: 919010044064495</div>
+                      <div>IFSC Code: UTIB0001204</div>
+                      <div>UPI ID: 7892007580@axisbank</div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table className="w-full border-collapse border border-slate-800">
+              <tbody>
+                <tr>
                   <td className="border border-slate-800 p-2 align-top w-1/2">
                     <div className="font-semibold">Declaration</div>
                     <p className="mt-1">

@@ -173,6 +173,30 @@ def test_saas_invoice_hsn_maps_legacy_code():
     assert saas_invoice_hsn("998315") == "998315"
 
 
+def test_invoice_includes_company_bank_details():
+    from app.seller_payment import SELLER_ACCOUNT_NUMBER, SELLER_UPI_ID, seller_invoice_bank_lines
+
+    lines = dict(seller_invoice_bank_lines())
+    assert lines["Bank Name"] == "Axis Bank"
+    assert lines["Account Holder Name"] == "Chandan N"
+    assert lines["Account Number"] == SELLER_ACCOUNT_NUMBER
+    assert lines["IFSC Code"] == "UTIB0001204"
+    assert lines["UPI ID"] == SELLER_UPI_ID
+    src = (Path(__file__).resolve().parents[1] / "app" / "billing_invoices.py").read_text()
+    assert "Company's Bank Details" in src
+    assert "seller_invoice_bank_lines" in src
+    html = (
+        Path(__file__).resolve().parents[2]
+        / "frontend"
+        / "src"
+        / "pages"
+        / "AdminBillingInvoiceDetailPage.tsx"
+    ).read_text()
+    assert "Company&apos;s Bank Details" in html
+    assert "919010044064495" in html
+    assert "7892007580@axisbank" in html
+
+
 def test_preview_blocks_duplicate():
     payment = _verified_payment()
     existing = SimpleNamespace(id=1, invoice_number="INV-00001", status="generated")
