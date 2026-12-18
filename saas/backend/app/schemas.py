@@ -582,6 +582,11 @@ class AdminBillingSettingsIn(BaseModel):
     terms_notes: str | None = None
     authorised_signatory_name: str | None = None
     authorised_signatory_path: str | None = None
+    bank_name: str | None = None
+    bank_account_holder: str | None = None
+    bank_account_number: str | None = None
+    bank_ifsc: str | None = None
+    bank_upi_id: str | None = None
 
 
 class AdminBillingSettingsOut(AdminBillingSettingsIn):

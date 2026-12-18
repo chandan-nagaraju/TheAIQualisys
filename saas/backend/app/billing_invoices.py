@@ -30,7 +30,14 @@ from app.billing_period import period_label
 from app.config import Settings, get_settings
 from app.dates import billing_today
 from app.models import BillingInvoice, BillingPayment, BillingSettings, Company, PlatformAdmin
-from app.seller_payment import seller_invoice_bank_lines
+from app.seller_payment import (
+    SELLER_ACCOUNT_HOLDER,
+    SELLER_ACCOUNT_NUMBER,
+    SELLER_BANK_NAME,
+    SELLER_IFSC,
+    SELLER_UPI_ID,
+    seller_invoice_bank_lines,
+)
 
 STATUS_GENERATED = "generated"
 STATUS_CANCELLED = "cancelled"
@@ -137,6 +144,11 @@ def serialize_billing_settings(row: BillingSettings) -> dict[str, Any]:
         "terms_notes": row.terms_notes,
         "authorised_signatory_name": row.authorised_signatory_name,
         "authorised_signatory_path": row.authorised_signatory_path,
+        "bank_name": (getattr(row, "bank_name", None) or "").strip() or SELLER_BANK_NAME,
+        "bank_account_holder": (getattr(row, "bank_account_holder", None) or "").strip() or SELLER_ACCOUNT_HOLDER,
+        "bank_account_number": (getattr(row, "bank_account_number", None) or "").strip() or SELLER_ACCOUNT_NUMBER,
+        "bank_ifsc": (getattr(row, "bank_ifsc", None) or "").strip() or SELLER_IFSC,
+        "bank_upi_id": (getattr(row, "bank_upi_id", None) or "").strip() or SELLER_UPI_ID,
     }
 
 
@@ -158,6 +170,11 @@ def update_billing_settings(db: Session, body: dict[str, Any]) -> BillingSetting
         "terms_notes",
         "authorised_signatory_name",
         "authorised_signatory_path",
+        "bank_name",
+        "bank_account_holder",
+        "bank_account_number",
+        "bank_ifsc",
+        "bank_upi_id",
     }
     for key, val in body.items():
         if key not in allowed:
@@ -166,6 +183,8 @@ def update_billing_settings(db: Session, body: dict[str, Any]) -> BillingSetting
             setattr(row, key, str(val).strip()[:16] or "INV-")
         elif key in {"cgst_rate", "sgst_rate", "igst_rate"} and val is not None:
             setattr(row, key, _rate(val))
+        elif key == "bank_ifsc" and val:
+            setattr(row, key, str(val).strip().upper()[:32] or None)
         else:
             setattr(row, key, (str(val).strip() if isinstance(val, str) else val) or None)
     db.add(row)
@@ -1385,7 +1404,7 @@ def render_invoice_pdf(data: dict[str, Any], *, digital_sign: bool = True) -> by
         put(x0 + 1.5, tw + 8.2, w - 3, 4, f"Company's PAN : {pan}", size=7)
 
     bank_y = tw + tax_h
-    bank_lines = seller_invoice_bank_lines()
+    bank_lines = seller_invoice_bank_lines(seller if isinstance(seller, dict) else None)
     bank_h = 5 + len(bank_lines) * 3.4
     pdf.rect(x0, bank_y, w, bank_h)
     put(x0 + 1.5, bank_y + 0.4, w - 3, 4, "Company's Bank Details", bold=True, size=7)

@@ -26,12 +26,24 @@ def seller_account_details_text(*, gstin: str | None = None) -> str:
     return "\n".join(seller_account_details_lines(gstin=gstin))
 
 
-def seller_invoice_bank_lines() -> list[tuple[str, str]]:
-    """Bank block printed on SaaS tax invoices (after tax amount, before declaration)."""
+def _seller_bank_pick(seller: dict | None, key: str, default: str) -> str:
+    if not isinstance(seller, dict):
+        return default
+    raw = seller.get(key)
+    text = str(raw).strip() if raw is not None else ""
+    return text or default
+
+
+def seller_invoice_bank_lines(seller: dict | None = None) -> list[tuple[str, str]]:
+    """Bank block printed on SaaS tax invoices (after tax amount, before declaration).
+
+    Uses admin billing_settings when present on the seller snapshot; otherwise
+    the hardcoded TheAIQualisys settlement account.
+    """
     return [
-        ("Bank Name", SELLER_BANK_NAME),
-        ("Account Holder Name", SELLER_ACCOUNT_HOLDER),
-        ("Account Number", SELLER_ACCOUNT_NUMBER),
-        ("IFSC Code", SELLER_IFSC),
-        ("UPI ID", SELLER_UPI_ID),
+        ("Bank Name", _seller_bank_pick(seller, "bank_name", SELLER_BANK_NAME)),
+        ("Account Holder Name", _seller_bank_pick(seller, "bank_account_holder", SELLER_ACCOUNT_HOLDER)),
+        ("Account Number", _seller_bank_pick(seller, "bank_account_number", SELLER_ACCOUNT_NUMBER)),
+        ("IFSC Code", _seller_bank_pick(seller, "bank_ifsc", SELLER_IFSC)),
+        ("UPI ID", _seller_bank_pick(seller, "bank_upi_id", SELLER_UPI_ID)),
     ]

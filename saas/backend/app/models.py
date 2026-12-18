@@ -186,6 +186,11 @@ class BillingSettings(Base):
     terms_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     authorised_signatory_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     authorised_signatory_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    bank_account_holder: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    bank_account_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    bank_ifsc: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    bank_upi_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 

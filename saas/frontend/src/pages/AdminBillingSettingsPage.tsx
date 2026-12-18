@@ -18,6 +18,11 @@ type Settings = {
   igst_rate: number | null;
   terms_notes: string | null;
   authorised_signatory_name: string | null;
+  bank_name: string | null;
+  bank_account_holder: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
+  bank_upi_id: string | null;
 };
 
 const EMPTY: Settings = {
@@ -35,6 +40,11 @@ const EMPTY: Settings = {
   igst_rate: 18,
   terms_notes: "",
   authorised_signatory_name: "",
+  bank_name: "Axis Bank",
+  bank_account_holder: "Chandan N",
+  bank_account_number: "919010044064495",
+  bank_ifsc: "UTIB0001204",
+  bank_upi_id: "7892007580@axisbank",
 };
 
 export default function AdminBillingSettingsPage() {
@@ -68,7 +78,7 @@ export default function AdminBillingSettingsPage() {
         body: JSON.stringify(form),
       });
       setForm({ ...EMPTY, ...saved });
-      setMsg("Billing settings saved. These values are used as the invoice seller and GST rates.");
+      setMsg("Billing settings saved. These values are used as the invoice seller, GST rates, and bank details.");
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "Save failed");
     }
@@ -77,7 +87,7 @@ export default function AdminBillingSettingsPage() {
   return (
     <AdminBillingShell
       title="Billing settings"
-      description="Seller (TheAIQualisys) details and GST rates used when generating subscription invoices. Customer GST/state is stored on the company record."
+      description="Seller (TheAIQualisys) GST, invoice, and bank details used on subscription invoices. Customer GST/state is stored on the company record."
     >
       {err && <p className="text-sm text-red-400">{err}</p>}
       {msg && <p className="text-sm text-emerald-400">{msg}</p>}
@@ -104,6 +114,24 @@ export default function AdminBillingSettingsPage() {
           Printed on invoices as a digital signature (name, “Digitally signed by …”, IST date) next to the
           TheAIQualisys two-ring company seal (Bangalore-560090). No image upload is required.
         </p>
+        <h2 className="pt-2 text-sm font-semibold normal-case text-white">Company bank details</h2>
+        <p className="text-xs normal-case text-slate-400">
+          Printed on tax invoices after tax amount and above the declaration. Change these here when the settlement
+          account changes.
+        </p>
+        <Field label="Bank name" value={form.bank_name || ""} onChange={(v) => set("bank_name", v)} />
+        <Field
+          label="Account holder name"
+          value={form.bank_account_holder || ""}
+          onChange={(v) => set("bank_account_holder", v)}
+        />
+        <Field
+          label="Account number"
+          value={form.bank_account_number || ""}
+          onChange={(v) => set("bank_account_number", v)}
+        />
+        <Field label="IFSC code" value={form.bank_ifsc || ""} onChange={(v) => set("bank_ifsc", v)} />
+        <Field label="UPI ID" value={form.bank_upi_id || ""} onChange={(v) => set("bank_upi_id", v)} />
         <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">
           Save settings
         </button>

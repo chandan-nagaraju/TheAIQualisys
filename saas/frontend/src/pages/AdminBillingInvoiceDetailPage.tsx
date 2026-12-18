@@ -417,11 +417,28 @@ export default function AdminBillingInvoiceDetailPage() {
                   <td className="border border-slate-800 p-2">
                     <div className="font-semibold">Company&apos;s Bank Details</div>
                     <div className="mt-1 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
-                      <div>Bank Name: Axis Bank</div>
-                      <div>Account Holder Name: Chandan N</div>
-                      <div>Account Number: 919010044064495</div>
-                      <div>IFSC Code: UTIB0001204</div>
-                      <div>UPI ID: 7892007580@axisbank</div>
+                      <div>Bank Name: {typeof seller.bank_name === "string" && seller.bank_name ? seller.bank_name : "Axis Bank"}</div>
+                      <div>
+                        Account Holder Name:{" "}
+                        {typeof seller.bank_account_holder === "string" && seller.bank_account_holder
+                          ? seller.bank_account_holder
+                          : "Chandan N"}
+                      </div>
+                      <div>
+                        Account Number:{" "}
+                        {typeof seller.bank_account_number === "string" && seller.bank_account_number
+                          ? seller.bank_account_number
+                          : "919010044064495"}
+                      </div>
+                      <div>
+                        IFSC Code: {typeof seller.bank_ifsc === "string" && seller.bank_ifsc ? seller.bank_ifsc : "UTIB0001204"}
+                      </div>
+                      <div>
+                        UPI ID:{" "}
+                        {typeof seller.bank_upi_id === "string" && seller.bank_upi_id
+                          ? seller.bank_upi_id
+                          : "7892007580@axisbank"}
+                      </div>
                     </div>
                   </td>
                 </tr>

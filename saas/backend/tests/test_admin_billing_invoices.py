@@ -182,6 +182,10 @@ def test_invoice_includes_company_bank_details():
     assert lines["Account Number"] == SELLER_ACCOUNT_NUMBER
     assert lines["IFSC Code"] == "UTIB0001204"
     assert lines["UPI ID"] == SELLER_UPI_ID
+    override = dict(seller_invoice_bank_lines({"bank_name": "HDFC Bank", "bank_ifsc": "HDFC0001234"}))
+    assert override["Bank Name"] == "HDFC Bank"
+    assert override["IFSC Code"] == "HDFC0001234"
+    assert override["Account Number"] == SELLER_ACCOUNT_NUMBER
     src = (Path(__file__).resolve().parents[1] / "app" / "billing_invoices.py").read_text()
     assert "Company's Bank Details" in src
     assert "seller_invoice_bank_lines" in src
@@ -195,6 +199,17 @@ def test_invoice_includes_company_bank_details():
     assert "Company&apos;s Bank Details" in html
     assert "919010044064495" in html
     assert "7892007580@axisbank" in html
+    settings_page = (
+        Path(__file__).resolve().parents[2]
+        / "frontend"
+        / "src"
+        / "pages"
+        / "AdminBillingSettingsPage.tsx"
+    ).read_text()
+    assert "Company bank details" in settings_page
+    assert "bank_account_number" in settings_page
+    mig = (Path(__file__).resolve().parents[1] / "migrations" / "051_billing_bank_details.sql").read_text()
+    assert "bank_ifsc" in mig
 
 
 def test_preview_blocks_duplicate():
